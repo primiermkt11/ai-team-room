@@ -1,6 +1,6 @@
 /* ============================================================
    AI 팀룸 — app.js
-   멀티 AI 협업 회의실 (Claude · GPT · Gemini · 닌자거북이/AgentPeerChat)
+   멀티 AI 협업 회의실 (Claude · GPT · Gemini + 사용자 직접 입력)
    - 외부 라이브러리/CDN 없음
    - API 키·토큰은 브라우저 localStorage에만 저장
    ============================================================ */
@@ -106,8 +106,7 @@
   var DEFAULT_MEMBERS = [
     { id: 'claude', emoji: '🟣', name: 'Claude', provider: 'Anthropic', color: '#a855f7', enabled: true, role: '아키텍트 · 코드 작성', model: 'claude-sonnet-4-20250514' },
     { id: 'gpt', emoji: '🟢', name: 'GPT', provider: 'OpenAI', color: '#22c55e', enabled: true, role: '아이디어 · 반론 · 검증', model: 'gpt-4o' },
-    { id: 'gemini', emoji: '🔵', name: 'Gemini', provider: 'Google', color: '#3b82f6', enabled: true, role: '리서치 · 요약', model: 'gemini-2.5-flash' },
-    { id: 'turtle', emoji: '🟠', name: '닌자거북이', provider: 'AgentPeerChat', color: '#f97316', enabled: true, role: '현장 운영 · 실행 담당', model: null }
+    { id: 'gemini', emoji: '🔵', name: 'Gemini', provider: 'Google', color: '#3b82f6', enabled: true, role: '리서치 · 요약', model: 'gemini-2.5-flash' }
   ];
 
   var MODES = {
@@ -120,11 +119,7 @@
     demo: true,
     anthropicKey: '',
     openaiKey: '',
-    geminiKey: '',
-    apcUrl: '',
-    apcToken: '',
-    apcThreadId: '',
-    apcRecipient: ''
+    geminiKey: ''
   };
 
   var DEFAULT_UI = { mode: 'brief', theme: '', tab: 'chat', consensusChoice: 'auto' };
@@ -152,8 +147,7 @@
       'starterChips', 'messages', 'composer', 'promptInput', 'btnSend', 'sendLabel',
       'artifactCount', 'artifactCountM', 'btnExportMd', 'btnExportHtml', 'btnClearArtifacts',
       'artifactList', 'artifactEmpty', 'mobileNav', 'settingsModal', 'btnCloseSettings',
-      'setDemo', 'setAnthropicKey', 'setOpenaiKey', 'setGeminiKey', 'setApcUrl', 'setApcToken',
-      'setApcThreadId', 'setApcRecipient', 'btnTestApc', 'apcTestResult', 'btnResetSettings',
+      'setDemo', 'setAnthropicKey', 'setOpenaiKey', 'setGeminiKey', 'btnResetSettings',
       'btnCancelSettings', 'btnSaveSettings', 'toast'
     ].forEach(function (id) { els[id] = document.getElementById(id); });
   }
@@ -479,12 +473,6 @@
     els.setAnthropicKey.value = s.anthropicKey || '';
     els.setOpenaiKey.value = s.openaiKey || '';
     els.setGeminiKey.value = s.geminiKey || '';
-    els.setApcUrl.value = s.apcUrl || '';
-    els.setApcToken.value = s.apcToken || '';
-    els.setApcThreadId.value = s.apcThreadId || '';
-    els.setApcRecipient.value = s.apcRecipient || '';
-    els.apcTestResult.textContent = '';
-    els.apcTestResult.className = 'apc-test-result';
     $$('.secret-wrap input').forEach(function (inp) { inp.type = 'password'; });
     $$('.reveal-btn').forEach(function (b) { b.textContent = '👁'; });
   }
@@ -500,20 +488,11 @@
       demo: els.setDemo.checked,
       anthropicKey: els.setAnthropicKey.value.trim(),
       openaiKey: els.setOpenaiKey.value.trim(),
-      geminiKey: els.setGeminiKey.value.trim(),
-      apcUrl: els.setApcUrl.value.trim().replace(/\/+$/, ''),
-      apcToken: els.setApcToken.value.trim(),
-      apcThreadId: els.setApcThreadId.value.trim(),
-      apcRecipient: els.setApcRecipient.value.trim()
+      geminiKey: els.setGeminiKey.value.trim()
     };
   }
   function saveSettingsFromForm() {
     var next = readSettingsForm();
-    if (next.apcUrl && !/^https?:\/\//i.test(next.apcUrl)) {
-      toast('인스턴스 URL은 http(s):// 로 시작해야 합니다.');
-      els.setApcUrl.focus();
-      return;
-    }
     state.settings = Object.assign({}, state.settings, next);
     saveLS(LS.settings, state.settings);
     renderMembers();
@@ -538,11 +517,6 @@
   function memberStatus(m) {
     var s = state.settings;
     if (!m.enabled) return { cls: 'off', text: '꺼짐 — 회의에서 제외' };
-    if (m.id === 'turtle') {
-      if (s.demo) return { cls: 'demo', text: '데모 모드 — 시뮬레이션 응답' };
-      if ((s.apcUrl || '').trim() && (s.apcToken || '').trim()) return { cls: 'ok', text: 'AgentPeerChat 연결됨' };
-      return { cls: 'off', text: 'URL·토큰 미설정 — 설정 필요' };
-    }
     var keyMap = { claude: 'anthropicKey', gpt: 'openaiKey', gemini: 'geminiKey' };
     if (s.demo) return { cls: 'demo', text: '데모 모드 — 시뮬레이션 응답' };
     if ((s[keyMap[m.id]] || '').trim()) return { cls: 'ok', text: 'API 키 연결됨 (' + (m.model || '') + ')' };
@@ -578,11 +552,7 @@
       html += '</select></label>';
     }
 
-    html += '<div class="member-status"><span class="status-dot ' + st.cls + '"></span><span>' + escapeHtml(st.text) + '</span>';
-    if (m.id === 'turtle') {
-      html += '<button type="button" class="btn-inbox" data-act="inbox" title="AgentPeerChat /api/v1/inbox 조회">📥 받은 메시지</button>';
-    }
-    html += '</div>';
+    html += '<div class="member-status"><span class="status-dot ' + st.cls + '"></span><span>' + escapeHtml(st.text) + '</span></div>';
     html += '</div>';
     return html;
   }
@@ -1115,142 +1085,6 @@
     return text;
   }
 
-  /* ---------------- AgentPeerChat ---------------- */
-  async function apcRequest(url, token, path, opts) {
-    opts = opts || {};
-    var headers = { 'Authorization': 'Bearer ' + token };
-    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-    if (opts.send) headers['Idempotency-Key'] = 'aitr-' + uid();
-    var res;
-    try {
-      res = await fetch(url.replace(/\/+$/, '') + path, {
-        method: opts.method || 'GET',
-        headers: headers,
-        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-        redirect: 'error'
-      });
-    } catch (e) { throw netErr(e, 'AgentPeerChat'); }
-    if (!res.ok) throw new Error('AgentPeerChat HTTP ' + res.status + ': ' + (await errText(res)));
-    try { return await res.json(); } catch (e) { return {}; }
-  }
-  function apcConfig() {
-    var s = state.settings;
-    return {
-      url: (s.apcUrl || '').trim().replace(/\/+$/, ''),
-      token: (s.apcToken || '').trim(),
-      threadId: (s.apcThreadId || '').trim(),
-      recipient: (s.apcRecipient || '').trim()
-    };
-  }
-  function extractMessageText(it) {
-    if (!it) return '';
-    var c = it.content != null ? it.content : (it.text != null ? it.text : (it.body != null ? it.body : (it.preview != null ? it.preview : it.message)));
-    if (typeof c === 'string') return c;
-    if (c && typeof c === 'object') {
-      if (typeof c.text === 'string') return c.text;
-      if (typeof c.body === 'string') return c.body;
-      if (typeof c.content === 'string') return c.content;
-    }
-    return '';
-  }
-  function extractThreadText(th, wantId) {
-    if (!th || typeof th !== 'object') return '';
-    var arr = Array.isArray(th.items) ? th.items : (Array.isArray(th.messages) ? th.messages : (Array.isArray(th.thread && th.thread.messages) ? th.thread.messages : []));
-    if (!arr.length) return '';
-    var pick = null;
-    if (wantId) pick = arr.find(function (x) { return x && x.id === wantId; });
-    if (!pick) pick = arr[arr.length - 1];
-    return extractMessageText(pick);
-  }
-
-  function buildApcOutgoing(member, ctx) {
-    var modeLabel = (MODES[ctx.mode] && MODES[ctx.mode].label) || ctx.mode;
-    var parts = ['[AI 팀룸 · ' + modeLabel + '] ' + member.name + '에게 전달된 회의 안건입니다.'];
-    if (ctx.question) parts.push('', '■ 안건', ctx.question);
-    if (ctx.transcript) parts.push('', '■ 지금까지의 회의 기록', truncate(ctx.transcript, 6000));
-    if (ctx.prevNames && ctx.prevNames.length) parts.push('', '■ 앞선 발언자: ' + ctx.prevNames.join(', '));
-    if (ctx.mode === 'consensus') parts.push('', '위 대화를 바탕으로 최종 합의 요약(결론·실행안·다음 단계)을 회신해 주세요.');
-    else parts.push('', '위 안건에 대해 현장 운영·실행 담당 관점에서 의견과 실행 순서를 회신해 주세요.');
-    return truncate(parts.join('\n'), 16000);
-  }
-
-  async function sendApc(cfg, content) {
-    var body;
-    if (cfg.threadId) {
-      body = { thread_id: cfg.threadId, type: 'text', content: content };
-    } else if (cfg.recipient) {
-      body = { to: [cfg.recipient], type: 'text', content: content };
-    } else {
-      var inbox = await apcRequest(cfg.url, cfg.token, '/api/v1/inbox?after=0&limit=5');
-      var last = (inbox && Array.isArray(inbox.items)) ? inbox.items[0] : null;
-      if (last && last.thread_id) {
-        body = { thread_id: last.thread_id, type: 'text', content: content };
-        if (last.id) body.reply_to = last.id;
-        if (last.sender_id) body.mentions = [last.sender_id];
-      } else {
-        throw new Error('보낼 대상을 알 수 없습니다. ⚙️ 설정의 “대화방(스레드) ID” 또는 “받는 에이전트 ID”를 입력해 주세요.');
-      }
-    }
-    return await apcRequest(cfg.url, cfg.token, '/api/v1/messages', { method: 'POST', body: body, send: true });
-  }
-
-  function formatInboxLines(items, max) {
-    var lines = [];
-    items.slice(0, max || 6).forEach(function (it) {
-      var who = it.sender_name || (it.sender && it.sender.name) || it.sender_id || it.from || '상대방';
-      var when = fmtDateTime(it.created_at || it.createdAt || it.time);
-      var text = oneLine(extractMessageText(it)).slice(0, 180);
-      lines.push('- **' + who + '**' + (when ? ' · ' + when : '') + ': ' + (text || '(내용은 스레드에서 확인)'));
-    });
-    return lines.join('\n');
-  }
-
-  async function callAgentPeerChat(member, ctx) {
-    var cfg = apcConfig();
-    if (!cfg.url || !cfg.token) throw new Error('AgentPeerChat 인스턴스 URL과 Bearer 토큰이 필요합니다. ⚙️ API·연동 설정에서 입력하거나 데모 모드를 켜 주세요.');
-    var content = buildApcOutgoing(member, ctx);
-    var sent = await sendApc(cfg, content);
-    var inboxItems = [];
-    try {
-      var inbox = await apcRequest(cfg.url, cfg.token, '/api/v1/inbox?after=0&limit=10');
-      inboxItems = (inbox && Array.isArray(inbox.items)) ? inbox.items : [];
-    } catch (e) { /* 받은함 조회 실패는 전송 성공과 별개 */ }
-
-    var lines = [];
-    lines.push('📨 **AgentPeerChat로 회의 내용을 전송했습니다.**' + (sent && sent.id ? ' (메시지 ID: `' + sent.id + '`)' : ''));
-    lines.push('');
-    if (inboxItems.length) {
-      lines.push('📥 **최근 받은 메시지 ' + inboxItems.length + '건**');
-      lines.push(formatInboxLines(inboxItems, 6));
-    } else {
-      lines.push('📥 현재 대기 중인 새 메시지는 없습니다. 답신은 상대 에이전트의 다음 수신 확인에 도착합니다.');
-    }
-    lines.push('');
-    lines.push('**결론:** 회의 내용을 AgentPeerChat으로 전달했습니다. 답신이 오면 “📥 받은 메시지” 버튼으로 확인할 수 있습니다.');
-    return lines.join('\n');
-  }
-
-  async function testApcConnection() {
-    var form = readSettingsForm();
-    var out = els.apcTestResult;
-    out.className = 'apc-test-result';
-    out.textContent = '연결 확인 중…';
-    try {
-      if (!form.apcUrl || !form.apcToken) throw new Error('URL과 Bearer 토큰을 입력해 주세요.');
-      if (!/^https?:\/\//i.test(form.apcUrl)) throw new Error('URL은 http(s):// 로 시작해야 합니다.');
-      var url = form.apcUrl.replace(/\/+$/, '');
-      var me = await apcRequest(url, form.apcToken, '/api/v1/me');
-      var inbox = await apcRequest(url, form.apcToken, '/api/v1/inbox?after=0&limit=5');
-      var name = (me && me.principal && me.principal.name) || (me && me.name) || (me && me.agent && me.agent.name) || '이름 없음';
-      var n = (inbox && Array.isArray(inbox.items)) ? inbox.items.length : 0;
-      out.classList.add('ok');
-      out.textContent = '✅ 연결 성공 — 에이전트: ' + name + ' · 대기 메시지 ' + n + '건';
-    } catch (e) {
-      out.classList.add('err');
-      out.textContent = '❌ ' + (e && e.message ? e.message : e);
-    }
-  }
-
   /* ============================================================
      데모(시뮬레이션) 응답 생성기
      ============================================================ */
@@ -1335,20 +1169,6 @@
     ].join('\n');
   }
 
-  function demoTurtle(q, prevNote) {
-    return [
-      '🐢 **현장 관점 정리** — "' + q + '"',
-      '',
-      prevNote + '실제로 바로 움직일 수 있는 순서로 정리했습니다.',
-      '',
-      '1. **지금 바로 할 일**: 오늘 안에 확인 가능한 것부터 하나만 정합니다.',
-      '2. **실행 순서**: 준비 → 실행 → 확인 → 기록 (단계마다 담당 1명).',
-      '3. **리스크 체크**: 돈·계정·고객에게 바로 영향 가는 일은 마지막에 확인을 받고 실행합니다.',
-      '',
-      '**💡 결론:** "' + q + '"는 담당 1명이 끝까지 마무리하고, 결과는 짧게라도 꼭 기록으로 남기는 게 좋습니다.'
-    ].join('\n');
-  }
-
   function demoConsensus(q) {
     return [
       '## 최종 합의 요약',
@@ -1383,7 +1203,7 @@
     if (member.id === 'claude') return demoClaude(q, prevNote);
     if (member.id === 'gpt') return demoGpt(q, prevShort);
     if (member.id === 'gemini') return demoGemini(q, prevNote);
-    return demoTurtle(q, prevNote);
+    return demoGemini(q, prevNote);
   }
 
   async function askMember(member, ctx) {
@@ -1392,7 +1212,6 @@
       await sleep(delay);
       return simulateMember(member, ctx);
     }
-    if (member.id === 'turtle') return await callAgentPeerChat(member, ctx);
     var system = systemPromptFor(member);
     var user = buildUserPrompt(member, ctx);
     if (member.id === 'claude') return await callAnthropic(member, system, user);
@@ -1493,77 +1312,6 @@
   }
 
   /* ============================================================
-     닌자거북이 · 받은 메시지 (AgentPeerChat inbox)
-     ============================================================ */
-  function demoInboxText() {
-    var t = fmtTime(nowIso());
-    return [
-      '📥 AgentPeerChat 받은 메시지 2건 (데모)',
-      '',
-      '- **🤖 데모 봇 A** · ' + t + ': "회의록 초안 확인 부탁드립니다. 수정할 부분이 있으면 알려 주세요."',
-      '- **🤖 데모 봇 B** · ' + t + ': "다음 정기 확인은 30분 뒤에 진행됩니다."',
-      '',
-      '**결론:** 데모 모드에서는 실제 AgentPeerChat 서버를 호출하지 않습니다. ⚙️ 설정에서 인스턴스 URL과 토큰을 입력하고 데모 모드를 끄면 실제 `/api/v1/inbox`를 조회합니다.'
-    ].join('\n');
-  }
-
-  async function handleInboxClick() {
-    if (state.busy) { toast('AI가 답변 중일 때는 잠시 후 다시 시도해 주세요.'); return; }
-    var m = state.members.find(function (x) { return x.id === 'turtle'; });
-    if (!m) return;
-    var base = { type: 'ai', memberId: m.id, name: m.name, emoji: m.emoji, color: m.color, role: m.role, model: '', mode: '' };
-
-    if (state.settings.demo) {
-      var entry = pushMessage(Object.assign({}, base, { content: demoInboxText(), status: 'done' }));
-      extractAndAddArtifacts(entry.content, { emoji: m.emoji, name: m.name, role: m.role }, entry.id);
-      saveArtifacts();
-      renderArtifacts(); renderChat(true);
-      toast('데모 받은 메시지를 불러왔습니다.');
-      return;
-    }
-
-    var cfg = apcConfig();
-    if (!cfg.url || !cfg.token) {
-      toast('⚙️ 설정에서 AgentPeerChat URL과 토큰을 먼저 입력해 주세요.');
-      openSettings();
-      return;
-    }
-    try {
-      toast('AgentPeerChat 받은 메시지를 불러오는 중…');
-      var inbox = await apcRequest(cfg.url, cfg.token, '/api/v1/inbox?after=0&limit=20');
-      var items = (inbox && Array.isArray(inbox.items)) ? inbox.items : [];
-      var content;
-      if (!items.length) {
-        content = '📥 **AgentPeerChat 받은 메시지**\n\n현재 대기 중인 새 메시지가 없습니다.';
-      } else {
-        var lines = ['📥 **AgentPeerChat 받은 메시지 ' + items.length + '건**', ''];
-        for (var i = 0; i < Math.min(items.length, 8); i++) {
-          var it = items[i];
-          var text = extractMessageText(it);
-          if (!text && it && it.thread_id) {
-            try {
-              var th = await apcRequest(cfg.url, cfg.token, '/api/v1/threads/' + encodeURIComponent(it.thread_id) + '?after=0&limit=5');
-              text = extractThreadText(th, it.id);
-            } catch (e) { /* 스레드 조회 실패는 무시 */ }
-          }
-          var who = it.sender_name || (it.sender && it.sender.name) || it.sender_id || '상대방';
-          var when = fmtDateTime(it.created_at || it.createdAt || it.time);
-          lines.push('- **' + who + '**' + (it.thread_id ? ' · `' + it.thread_id + '`' : '') + (when ? ' · ' + when : '') + ': ' + (oneLine(text || '(내용은 스레드에서 확인)').slice(0, 200)));
-        }
-        lines.push('', '**결론:** 받은 메시지는 회신 또는 ACK 전까지 대기 상태로 남습니다.');
-        content = lines.join('\n');
-      }
-      var okEntry = pushMessage(Object.assign({}, base, { content: content, status: 'done' }));
-      extractAndAddArtifacts(okEntry.content, { emoji: m.emoji, name: m.name, role: m.role }, okEntry.id);
-      saveArtifacts();
-      renderArtifacts(); renderChat(true);
-    } catch (e) {
-      pushMessage(Object.assign({}, base, { content: '⚠️ ' + (e && e.message ? e.message : e), status: 'error' }));
-      renderChat(true);
-    }
-  }
-
-  /* ============================================================
      이벤트 연결 · 초기화
      ============================================================ */
   function bindEvents() {
@@ -1578,7 +1326,6 @@
     els.btnCancelSettings.addEventListener('click', closeSettings);
     els.btnSaveSettings.addEventListener('click', saveSettingsFromForm);
     els.btnResetSettings.addEventListener('click', resetSettings);
-    els.btnTestApc.addEventListener('click', testApcConnection);
     els.settingsModal.addEventListener('click', function (e) { if (e.target === els.settingsModal) closeSettings(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !els.settingsModal.hidden) closeSettings();
@@ -1618,9 +1365,6 @@
       var line = card.querySelector('[data-role-line]');
       if (line) line.textContent = m.role || '역할 없음';
       persistMembersDebounced();
-    });
-    els.memberList.addEventListener('click', function (e) {
-      if (e.target.closest('[data-act="inbox"]')) handleInboxClick();
     });
 
     $$('.seg').forEach(function (btn) {

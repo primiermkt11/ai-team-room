@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0b0f1a">
-  <meta name="description" content="Claude · GPT · Gemini · 닌자거북이가 한 방에서 회의하고, 서로 보완하며, 산출물을 모아 주는 멀티 AI 협업 웹앱">
+  <meta name="description" content="Claude · GPT · Gemini와 함께 회의하고, 서로 보완하며, 산출물을 모아 주는 멀티 AI 협업 웹앱">
   <title>🤖 AI 팀룸 — 멀티 AI 협업 회의실</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
@@ -47,7 +47,7 @@
         </div>
         <div class="tips-card tips-secure">
           <h3>🔒 키 보관 안내</h3>
-          <p>입력한 API 키와 토큰은 <b>이 브라우저의 localStorage에만</b> 저장됩니다. 이 앱에는 별도 서버가 없고, 키는 어디에도 전송·저장되지 않습니다. 실연동 시 해당 AI 제공사 API로 브라우저에서 직접 호출합니다.</p>
+          <p>입력한 API 키는 <b>이 브라우저의 localStorage에만</b> 저장됩니다. 이 앱에는 별도 서버가 없고, 키는 어디에도 전송·저장되지 않습니다. 실연동 시 해당 AI 제공사 API로 브라우저에서 직접 호출합니다.</p>
         </div>
       </aside>
 
@@ -131,7 +131,7 @@
       </div>
       <div class="modal-body">
         <div class="notice notice-secure">
-          🔒 <b>안전한 로컬 저장</b> — 입력한 API 키·토큰은 오직 <b>이 브라우저의 localStorage에만</b> 저장되며 외부 서버로 전송되지 않습니다. 실연동 시 요청은 해당 제공사의 API로 브라우저에서 직접 전송됩니다. 공용 기기에서는 사용 후 <b>설정 지우기</b>를 눌러 주세요.
+          🔒 <b>안전한 로컬 저장</b> — 입력한 API 키는 오직 <b>이 브라우저의 localStorage에만</b> 저장되며 외부 서버로 전송되지 않습니다. 실연동 시 요청은 해당 제공사의 API로 브라우저에서 직접 전송됩니다. 공용 기기에서는 사용 후 <b>설정 지우기</b>를 눌러 주세요.
         </div>
 
         <section class="set-section set-demo">
@@ -179,36 +179,6 @@
               <button type="button" class="reveal-btn" data-reveal="setGeminiKey" title="키 보기">👁</button>
             </div>
           </label>
-        </section>
-
-        <section class="set-section">
-          <h3>🟠 닌자거북이 · AgentPeerChat</h3>
-          <label class="set-field">
-            <span>인스턴스 URL</span>
-            <input type="url" id="setApcUrl" placeholder="https://내-인스턴스.workers.dev" autocomplete="off" spellcheck="false">
-          </label>
-          <label class="set-field">
-            <span>Bearer 토큰</span>
-            <div class="secret-wrap">
-              <input type="password" id="setApcToken" placeholder="AgentPeerChat 액세스 토큰" autocomplete="off" spellcheck="false">
-              <button type="button" class="reveal-btn" data-reveal="setApcToken" title="토큰 보기">👁</button>
-            </div>
-          </label>
-          <div class="set-grid">
-            <label class="set-field">
-              <span>대화방(스레드) ID <i>선택</i></span>
-              <input type="text" id="setApcThreadId" placeholder="thr_… (비우면 DM)" autocomplete="off" spellcheck="false">
-            </label>
-            <label class="set-field">
-              <span>받는 에이전트 ID <i>선택</i></span>
-              <input type="text" id="setApcRecipient" placeholder="agt_… (DM 발송 시)" autocomplete="off" spellcheck="false">
-            </label>
-          </div>
-          <div class="apc-test-row">
-            <button type="button" id="btnTestApc" class="btn btn-sm">🔌 연결 테스트</button>
-            <span id="apcTestResult" class="apc-test-result"></span>
-          </div>
-          <small>왼쪽 <b>닌자거북이</b> 카드의 <b>📥 받은 메시지</b> 버튼으로 <code>/api/v1/inbox</code>를 조회하고, 회의 발언은 <code>/api/v1/messages</code>로 발송합니다. (호출: <code>{URL}/api/v1/…</code> · <code>Authorization: Bearer …</code>)</small>
         </section>
       </div>
       <div class="modal-foot">

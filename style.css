@@ -343,18 +343,6 @@ button { cursor: pointer; }
 .status-dot.demo { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
 .status-dot.off { background: var(--err); box-shadow: 0 0 0 3px var(--err-soft); }
 
-.btn-inbox {
-  margin-left: auto;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  border-radius: 8px;
-  padding: 4px 8px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--text-2);
-}
-.btn-inbox:hover { background: var(--panel-3); }
-
 /* toggle switch */
 .switch { position: relative; display: inline-block; width: 40px; height: 23px; flex: 0 0 auto; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
@@ -867,11 +855,6 @@ html[data-theme="light"] .artifact[data-kind="conclusion"] .kind-badge { color: 
   font-size: 14px;
 }
 .reveal-btn:hover { background: var(--hover); }
-.set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.apc-test-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.apc-test-result { font-size: 12px; font-weight: 700; color: var(--text-2); overflow-wrap: anywhere; }
-.apc-test-result.ok { color: var(--ok); }
-.apc-test-result.err { color: var(--err); }
 
 .modal-foot {
   flex: 0 0 auto;
@@ -981,7 +964,6 @@ html[data-theme="light"] .artifact[data-kind="conclusion"] .kind-badge { color: 
   .mode-desc { font-size: 11.5px; }
   .seg { padding: 8px 7px; font-size: 12px; }
   .send-btn { padding: 0 13px; }
-  .set-grid { grid-template-columns: 1fr; }
   .modal-backdrop { padding: 0; align-items: flex-end; }
   .modal { width: 100%; max-height: 92dvh; border-radius: 20px 20px 0 0; }
 }
