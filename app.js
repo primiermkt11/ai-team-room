@@ -694,7 +694,7 @@
     var badge = isCode ? (a.lang || 'code') : '결론';
     var preview = isCode
       ? '<pre class="art-preview"><code>' + escapeHtml(a.content) + '</code></pre>'
-      : '<div class="art-preview">' + escapeHtml(a.content) + '</div>';
+      : '<div class="art-preview">' + renderMarkdown(a.content, { headingShift: 5 }) + '</div>';
     return '<article class="artifact" data-id="' + a.id + '" data-kind="' + a.kind + '">' +
       '<div class="artifact-head"><span class="art-ico">' + ico + '</span>' +
       '<span class="art-title">' + escapeHtml(a.title) + '</span>' +
