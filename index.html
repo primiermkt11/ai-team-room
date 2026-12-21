@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0f1a">
+  <meta name="description" content="Claude · GPT · Gemini · 닌자거북이가 한 방에서 회의하고, 서로 보완하며, 산출물을 모아 주는 멀티 AI 협업 웹앱">
+  <title>🤖 AI 팀룸 — 멀티 AI 협업 회의실</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%96%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">🤖</span>
+        <div class="brand-text">
+          <h1>AI 팀룸</h1>
+          <p class="brand-sub">멀티 AI 협업 회의실</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="modeBadge" class="badge badge-demo" type="button" title="실연동/데모 모드 변경">🧪 데모 모드</button>
+        <button id="btnNewMeeting" class="btn btn-ghost btn-sm" type="button" title="대화와 산출물을 비우고 새 회의 시작">🗑️<span class="hide-sm"> 새 회의</span></button>
+        <button id="btnTheme" class="btn btn-ghost btn-sm icon-only" type="button" title="다크/라이트 전환" aria-label="테마 전환">🌙</button>
+        <button id="btnSettings" class="btn btn-primary btn-sm" type="button">⚙️ <span class="hide-xs">API·연동</span> 설정</button>
+      </div>
+    </header>
+
+    <main class="layout" id="layout" data-tab="chat">
+      <!-- ===== 멤버 패널 ===== -->
+      <aside class="panel panel-members" id="panelMembers" aria-label="AI 멤버">
+        <div class="panel-head">
+          <h2>👥 AI 멤버</h2>
+          <span class="panel-hint">토글 · 역할 · 모델 편집</span>
+        </div>
+        <div id="memberList" class="member-list"></div>
+        <div class="tips-card">
+          <h3>💡 이렇게 써 보세요</h3>
+          <ul>
+            <li><b>📣 동시 브리핑</b> — 안건을 던지면 켜진 AI가 각자 역할로 동시에 답합니다.</li>
+            <li><b>🔄 릴레이 토론</b> — 앞 AI의 답을 다음 AI가 읽고 보완·리뷰·반박합니다.</li>
+            <li><b>✅ 최종 합의 요약</b> — 대화 전체를 모아 결론과 실행안을 정리합니다.</li>
+            <li>답변의 <b>코드 블록</b>과 <b>결론</b>은 오른쪽 <b>산출물 보드</b>에 자동으로 모입니다.</li>
+          </ul>
+        </div>
+        <div class="tips-card tips-secure">
+          <h3>🔒 키 보관 안내</h3>
+          <p>입력한 API 키와 토큰은 <b>이 브라우저의 localStorage에만</b> 저장됩니다. 이 앱에는 별도 서버가 없고, 키는 어디에도 전송·저장되지 않습니다. 실연동 시 해당 AI 제공사 API로 브라우저에서 직접 호출합니다.</p>
+        </div>
+      </aside>
+
+      <!-- ===== 회의실(채팅) 패널 ===== -->
+      <section class="panel panel-chat" id="panelChat" aria-label="회의실">
+        <div class="mode-bar">
+          <div class="segmented" role="tablist" aria-label="협업 모드">
+            <button type="button" class="seg active" data-mode="brief" role="tab" aria-selected="true">📣 동시 브리핑</button>
+            <button type="button" class="seg" data-mode="relay" role="tab" aria-selected="false">🔄 릴레이 토론</button>
+            <button type="button" class="seg" data-mode="consensus" role="tab" aria-selected="false">✅ 최종 합의 요약</button>
+          </div>
+          <div class="mode-meta">
+            <span id="modeDesc" class="mode-desc"></span>
+            <label id="consensusPicker" class="consensus-picker" hidden>
+              <span>작성자</span>
+              <select id="consensusMember" aria-label="최종 합의 요약 작성자"></select>
+            </label>
+          </div>
+        </div>
+
+        <div class="chat-scroll" id="chatScroll">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-emoji">🤖💬</div>
+            <h2>AI 팀이 회의실에서 기다리고 있어요</h2>
+            <p>질문이나 안건을 입력하면 켜져 있는 AI들이 역할에 맞춰 답하고,<br class="hide-sm"> 코드와 결론은 <b>산출물 보드</b>에 자동으로 쌓입니다.</p>
+            <div class="chips" id="starterChips">
+              <button type="button" class="chip" data-prompt="새 앱 기능 아이디어 3개를 내고, 각각의 장단점과 반론까지 정리해 줘.">💡 앱 기능 아이디어 3개 + 반론</button>
+              <button type="button" class="chip" data-prompt="이메일 응대를 자동화하는 간단한 JavaScript 스크립트를 짜 줘.">💻 이메일 응대 자동화 스크립트</button>
+              <button type="button" class="chip" data-prompt="이번 주 할 일의 우선순위를 정하고, 실행 순서를 체크리스트로 정리해 줘.">📋 이번 주 우선순위 정리</button>
+            </div>
+            <p class="empty-note">🧪 지금은 <b>데모 모드</b>예요. API 키 없이도 모든 기능을 체험할 수 있고, <b>⚙️ API·연동 설정</b>에서 실제 키를 넣으면 진짜 AI가 답합니다.</p>
+          </div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+        </div>
+
+        <form class="composer" id="composer">
+          <textarea id="promptInput" rows="1" placeholder="안건을 입력하세요… (Enter 전송, Shift+Enter 줄바꿈)" aria-label="안건 입력"></textarea>
+          <button type="submit" id="btnSend" class="btn btn-primary send-btn">
+            <span id="sendLabel">전송</span> <span aria-hidden="true">➤</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- ===== 산출물 보드 패널 ===== -->
+      <aside class="panel panel-artifacts" id="panelArtifacts" aria-label="산출물 보드">
+        <div class="artifacts-head">
+          <div class="artifacts-title">
+            <h2>🧩 산출물 보드</h2>
+            <span class="count-pill" id="artifactCount">0</span>
+          </div>
+          <div class="artifacts-actions">
+            <button id="btnExportMd" class="btn btn-sm" type="button" title="회의록을 Markdown(.md) 파일로 내보내기">📝 회의록 .md</button>
+            <button id="btnExportHtml" class="btn btn-sm" type="button" title="회의록을 HTML(.html) 파일로 내보내기">🌐 회의록 .html</button>
+            <button id="btnClearArtifacts" class="btn btn-sm btn-ghost" type="button" title="산출물 보드 비우기">비우기</button>
+          </div>
+        </div>
+        <div class="artifacts-body">
+          <div id="artifactList" class="artifact-list"></div>
+          <div id="artifactEmpty" class="artifacts-empty">
+            <div class="empty-emoji small">🧩</div>
+            <p>아직 산출물이 없어요.<br>AI 답변에서 <b>코드 블록</b>과 <b>결론·요약</b>이 자동으로 모입니다.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ===== 모바일 하단 탭 ===== -->
+    <nav class="mobile-nav" id="mobileNav" aria-label="모바일 탭">
+      <button type="button" data-tab="members">👥 멤버</button>
+      <button type="button" data-tab="chat" class="active">💬 회의실</button>
+      <button type="button" data-tab="artifacts">🧩 산출물 <span id="artifactCountM" class="mini-count">0</span></button>
+    </nav>
+  </div>
+
+  <!-- ===== 설정 모달 ===== -->
+  <div id="settingsModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h2 id="settingsTitle">⚙️ API·연동 설정</h2>
+        <button id="btnCloseSettings" class="icon-close" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="notice notice-secure">
+          🔒 <b>안전한 로컬 저장</b> — 입력한 API 키·토큰은 오직 <b>이 브라우저의 localStorage에만</b> 저장되며 외부 서버로 전송되지 않습니다. 실연동 시 요청은 해당 제공사의 API로 브라우저에서 직접 전송됩니다. 공용 기기에서는 사용 후 <b>설정 지우기</b>를 눌러 주세요.
+        </div>
+
+        <section class="set-section set-demo">
+          <div class="set-row">
+            <div>
+              <h3>🧪 시뮬레이션(데모) 모드</h3>
+              <p>API 키 없이도 가상 응답으로 모든 기능(브리핑·릴레이·합의·산출물)을 체험합니다. 데모 모드가 켜져 있으면 입력한 키는 사용되지 않습니다.</p>
+            </div>
+            <label class="switch" aria-label="데모 모드">
+              <input type="checkbox" id="setDemo">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="set-section">
+          <h3>🟣 Anthropic (Claude)</h3>
+          <label class="set-field">
+            <span>API Key</span>
+            <div class="secret-wrap">
+              <input type="password" id="setAnthropicKey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+              <button type="button" class="reveal-btn" data-reveal="setAnthropicKey" title="키 보기">👁</button>
+            </div>
+            <small>브라우저 직접 호출용 헤더 <code>anthropic-dangerous-direct-browser-access: true</code>를 자동으로 보냅니다.</small>
+          </label>
+        </section>
+
+        <section class="set-section">
+          <h3>🟢 OpenAI (GPT)</h3>
+          <label class="set-field">
+            <span>API Key</span>
+            <div class="secret-wrap">
+              <input type="password" id="setOpenaiKey" placeholder="sk-proj-…" autocomplete="off" spellcheck="false">
+              <button type="button" class="reveal-btn" data-reveal="setOpenaiKey" title="키 보기">👁</button>
+            </div>
+          </label>
+        </section>
+
+        <section class="set-section">
+          <h3>🔵 Google (Gemini)</h3>
+          <label class="set-field">
+            <span>API Key</span>
+            <div class="secret-wrap">
+              <input type="password" id="setGeminiKey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+              <button type="button" class="reveal-btn" data-reveal="setGeminiKey" title="키 보기">👁</button>
+            </div>
+          </label>
+        </section>
+
+        <section class="set-section">
+          <h3>🟠 닌자거북이 · AgentPeerChat</h3>
+          <label class="set-field">
+            <span>인스턴스 URL</span>
+            <input type="url" id="setApcUrl" placeholder="https://내-인스턴스.workers.dev" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="set-field">
+            <span>Bearer 토큰</span>
+            <div class="secret-wrap">
+              <input type="password" id="setApcToken" placeholder="AgentPeerChat 액세스 토큰" autocomplete="off" spellcheck="false">
+              <button type="button" class="reveal-btn" data-reveal="setApcToken" title="토큰 보기">👁</button>
+            </div>
+          </label>
+          <div class="set-grid">
+            <label class="set-field">
+              <span>대화방(스레드) ID <i>선택</i></span>
+              <input type="text" id="setApcThreadId" placeholder="thr_… (비우면 DM)" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="set-field">
+              <span>받는 에이전트 ID <i>선택</i></span>
+              <input type="text" id="setApcRecipient" placeholder="agt_… (DM 발송 시)" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <div class="apc-test-row">
+            <button type="button" id="btnTestApc" class="btn btn-sm">🔌 연결 테스트</button>
+            <span id="apcTestResult" class="apc-test-result"></span>
+          </div>
+          <small>왼쪽 <b>닌자거북이</b> 카드의 <b>📥 받은 메시지</b> 버튼으로 <code>/api/v1/inbox</code>를 조회하고, 회의 발언은 <code>/api/v1/messages</code>로 발송합니다. (호출: <code>{URL}/api/v1/…</code> · <code>Authorization: Bearer …</code>)</small>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btnResetSettings" class="btn btn-ghost danger-text">설정 지우기</button>
+        <div class="foot-right">
+          <button type="button" id="btnCancelSettings" class="btn">닫기</button>
+          <button type="button" id="btnSaveSettings" class="btn btn-primary">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
